@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>교회 카드·안내판 만들기</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <h1>교회 카드·안내판 만들기</h1>
+    <nav id="nav" hidden>
+      <a href="#list">작업물 목록</a>
+      <a href="#edit">편집</a>
+      <p class="who"><span id="whoRole"></span><span id="whoEmail"></span></p>
+      <button type="button" class="plain" id="logout">로그아웃</button>
+    </nav>
+  </header>
+
+  <main class="login" id="viewLogin" hidden>
+    <h2>담당자 로그인</h2>
+    <form id="loginForm">
+      <div class="field"><label for="email">이메일</label><input id="email" type="email" autocomplete="username" required></div>
+      <div class="field"><label for="password">비밀번호</label><input id="password" type="password" autocomplete="current-password" required></div>
+      <button type="submit">로그인</button>
+      <button type="button" class="plain" id="reset">비밀번호 재설정 메일 받기</button>
+      <p class="status" id="loginStatus" role="status"></p>
+    </form>
+  </main>
+
+  <main class="list" id="viewList" hidden>
+    <div class="preview-head">
+      <h2>작업물 목록</h2>
+      <button type="button" id="newItem">새로 만들기</button>
+    </div>
+    <p class="status" id="listStatus" role="status"></p>
+    <ul class="items" id="items"></ul>
+    <button type="button" class="plain" id="more" hidden>더 보기</button>
+  </main>
+
+  <main class="layout" id="viewEdit" hidden>
+    <form class="fields" id="form" autocomplete="off">
+      <p class="source" id="source" hidden></p>
+      <fieldset>
+        <legend>종류</legend>
+        <div class="segments" id="categories"></div>
+      </fieldset>
+      <fieldset>
+        <legend>배경</legend>
+        <div class="themes" id="themes"></div>
+      </fieldset>
+      <fieldset>
+        <legend>테두리</legend>
+        <div class="borders" id="borders"></div>
+      </fieldset>
+
+      <fieldset>
+        <legend>문구</legend>
+        <p class="hint"><span class="req">*</span> 표시는 꼭 입력해 주세요. 흐린 글자는 예시입니다.</p>
+        <div class="field">
+          <label for="title">제목 <span class="req">*</span></label>
+          <span class="count" data-count="title"></span>
+          <input id="title" name="title" maxlength="30">
+        </div>
+        <div class="field">
+          <label for="verse">성경 구절 <small>(선택)</small></label>
+          <span class="count" data-count="verse"></span>
+          <textarea id="verse" name="verse" maxlength="100" rows="2" placeholder="구절과 장·절을 함께 적어 주세요"></textarea>
+        </div>
+        <div class="pair">
+          <div class="field">
+            <label for="dateText">일시 <span class="req" id="dateReq">*</span></label>
+            <span class="count" data-count="dateText"></span>
+            <input id="dateText" name="dateText" maxlength="40" placeholder="예: 12월 25일(금) 오전 11시">
+          </div>
+          <div class="field">
+            <label for="place">장소</label>
+            <span class="count" data-count="place"></span>
+            <input id="place" name="place" maxlength="40" placeholder="예: 본당 2층 대예배실">
+          </div>
+        </div>
+        <div class="field">
+          <label for="body">본문 <span class="req">*</span></label>
+          <span class="count" data-count="body"></span>
+          <textarea id="body" name="body" rows="6"></textarea>
+        </div>
+        <div class="field">
+          <label for="closing">맺음말·부서명 <span class="req">*</span></label>
+          <span class="count" data-count="closing"></span>
+          <input id="closing" name="closing" maxlength="40">
+        </div>
+      </fieldset>
+      <p class="status" id="status" role="status"></p>
+    </form>
+
+    <section class="preview" id="preview" aria-label="실시간 미리보기">
+      <div class="preview-head">
+        <h2>미리보기</h2>
+        <div class="buttons">
+          <button type="button" id="store">새로 저장하기</button>
+          <button type="button" id="save">PNG 저장</button>
+        </div>
+      </div>
+      <p class="status" id="saveStatus" role="status"></p>
+      <div class="stage" id="stage">
+        <div class="scaler" id="scaler">
+          <!-- 이 요소만 PNG로 저장된다 -->
+          <div class="card" id="card">
+            <div class="card-art" id="cardArt"></div>
+            <div class="card-box" id="cardBox">
+              <div class="card-inner" id="cardInner">
+                <div class="c-title" data-out="title"></div>
+                <div class="c-verse" data-out="verse"></div>
+                <div class="c-body" data-out="body"></div>
+                <div class="c-info" id="cardInfo"><div data-out="dateText"></div><div data-out="place"></div></div>
+                <div class="c-closing" data-out="closing"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <button type="button" class="jump" id="jump" hidden>미리보기 보기</button>
+
+  <dialog id="result" class="result">
+    <p id="resultText"></p>
+    <img id="resultImg" alt="완성된 이미지">
+    <button type="button" id="resultClose">닫기</button>
+  </dialog>
+
+  <script src="vendor/html-to-image.js"></script>
+  <script src="js/fonts.js"></script>
+  <script src="js/themes.js"></script>
+  <script src="js/png-export.js"></script>
+  <script src="js/app.js"></script>
+  <script src="js/firebase-config.js"></script>
+  <script>
+    // Firebase 설정값이 있을 때만 Firebase를 받는다. async를 끄면 적은 순서대로 실행된다.
+    (function () {
+      var sdk = 'https://www.gstatic.com/firebasejs/13.5.1/firebase-';
+      var files = ['js/store.js', 'js/main.js'];
+      if (window.FIREBASE_CONFIG.apiKey) files = [sdk + 'app-compat.js', sdk + 'auth-compat.js', sdk + 'firestore-compat.js'].concat(files);
+      files.forEach(function (src) {
+        var s = document.createElement('script');
+        s.src = src;
+        s.async = false;
+        document.body.appendChild(s);
+      });
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,68 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // 주의: 로그인만 확인하므로, Authentication 설정에서 "사용자의 직접 가입"을 반드시 꺼야 한다.
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function text(value, max) {
+      return value is string && value.size() <= max;
+    }
+
+    // 필요한 필드만, 정해진 길이로, 본인 이름으로 저장하는지 확인
+    function validNotice(d) {
+      let fields = ['category', 'themeId', 'borderId', 'title', 'verse', 'eventInfo', 'body', 'closing', 'authorId', 'createdAt', 'updatedAt'];
+      return d.keys().hasOnly(fields)
+        && d.keys().hasAll(fields)
+        && d.category in ['card', 'season', 'letter']
+        && text(d.themeId, 40)
+        && text(d.borderId, 40)
+        && text(d.title, 30) && d.title.size() > 0
+        && text(d.verse, 100)
+        && d.eventInfo is map
+        && d.eventInfo.keys().hasOnly(['dateText', 'place'])
+        && d.eventInfo.keys().hasAll(['dateText', 'place'])
+        && text(d.eventInfo.dateText, 40)
+        && text(d.eventInfo.place, 40)
+        && text(d.body, 350) && d.body.size() > 0
+        && text(d.closing, 40) && d.closing.size() > 0
+        && d.authorId == request.auth.uid
+        && d.updatedAt == request.time;
+    }
+
+    // role은 본인이 바꿀 수 있는 값이므로 권한 판단에 쓰면 안 된다.
+    function validUser(d, uid) {
+      return d.keys().hasOnly(['uid', 'email', 'department', 'role'])
+        && d.keys().hasAll(['uid', 'email', 'department', 'role'])
+        && d.uid == uid
+        && d.email == request.auth.token.email
+        && text(d.department, 40)
+        && text(d.role, 40);
+    }
+
+    // 작업물: 로그인한 사람은 읽고 새로 만들 수 있다. 수정과 삭제는 작성자만 한다.
+    match /notices/{noticeId} {
+      allow read: if signedIn();
+      allow create: if signedIn()
+        && validNotice(request.resource.data)
+        && request.resource.data.createdAt == request.time;
+      allow update: if signedIn()
+        && resource.data.authorId == request.auth.uid
+        && validNotice(request.resource.data)
+        && request.resource.data.createdAt == resource.data.createdAt;
+      allow delete: if signedIn()
+        && resource.data.authorId == request.auth.uid;
+    }
+
+    // 사용자 정보: 본인 uid 문서만 읽고 쓸 수 있다.
+    match /users/{uid} {
+      allow read, delete: if signedIn() && request.auth.uid == uid;
+      allow create, update: if signedIn() && request.auth.uid == uid
+        && validUser(request.resource.data, uid);
+    }
+
+    // 위에 없는 컬렉션은 모두 자동으로 막힌다.
+  }
+}
